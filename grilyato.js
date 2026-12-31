@@ -404,6 +404,7 @@ async function makeGrid(d, say) {
   g.text('cubica.by\n+375 (44) 752-70-73, +375 (29) 555-45-92\n7527073@armstrong.by\nаг. Колодищи, ул. Минская, 5, офис 508. Пн–Пт 09:00–15:00', 160, 144, { color: '#e8e0d3' });
   g.text('Изображения показывают пример интерьера, а не ваше помещение. Мебель, отделка, свет и вид из окон условны. Материалы подготовлены для продукции CUBICA (cubica.by).', 18, 188, { size: 8, color: '#a99d8d', w: 261 });
   add(g);
+  pages.views = [A, B]; pages.logo = logo;
   return pages;
 }
 
@@ -440,10 +441,15 @@ box.innerHTML = `<div class="box"><h3>Визуал для клиента · гр
 <div class="data"></div><label>Тип помещения <select id="vz-type">${Object.entries(ROOMS).map(([k, r]) => `<option value="${k}">${r.label}</option>`).join('')}</select></label>
 <div class="acts"><button type="button" class="pr" id="vz-go" disabled>Собрать PDF</button><a class="dl pr" id="vz-dl" style="display:none">Скачать PDF</a><button type="button" id="vz-send" style="display:none">Отправить</button><button type="button" id="vz-close">Закрыть</button></div>
 <div class="send" style="display:none"><div class="acts"><a class="dl" data-m="Telegram" href="https://web.telegram.org/" target="_blank" rel="noopener">Telegram</a><a class="dl" data-m="WhatsApp" href="https://web.whatsapp.com/" target="_blank" rel="noopener">WhatsApp</a><a class="dl" data-m="Viber" href="viber://chats">Viber</a><button type="button" id="vz-other" style="display:none">Другое приложение…</button></div></div>
-<div class="st"></div><div class="prev"></div></div>`;
+<div class="st"></div>
+<div class="pro" style="display:none"><h4>Проект и файлы для дизайнера</h4>
+<div class="acts"><label>Низ потолка от пола, мм <input type="number" id="vz-h" min="2000" max="12000" step="10" placeholder="например 2900"></label></div>
+<div class="acts"><button type="button" class="pr" id="vz-pro">Собрать проект и файлы</button><a class="dl" id="vz-prj" style="display:none">Скачать проект A3</a><a class="dl" id="vz-zip" style="display:none">Скачать все файлы (ZIP)</a></div>
+<div class="st2"></div></div>
+<div class="prev"></div></div>`;
 document.body.appendChild(box);
 const q = s => box.querySelector(s);
-let rec = null, list = [], busy = false, url = null, file = null;
+let rec = null, list = [], busy = false, url = null, file = null, last = null, proUrls = [];
 const say = t => q('.st').textContent = t;
 const canShare = () => !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
 const phone = () => matchMedia('(pointer: coarse)').matches;
@@ -452,17 +458,17 @@ async function share() {
   try { await navigator.share({ files: [file], title: 'Проект потолка CUBICA' }); }
   catch (e) { if (e.name !== 'AbortError') { messengers(); say('Меню «Поделиться» здесь не открылось. Выберите мессенджер.'); } }
 }
-function reset() { q('.prev').innerHTML = ''; q('#vz-dl').style.display = q('#vz-send').style.display = q('.send').style.display = 'none'; q('#vz-go').style.display = ''; file = null; say(''); }
+function reset() { q('.prev').innerHTML = ''; q('#vz-dl').style.display = q('#vz-send').style.display = q('.send').style.display = 'none'; q('#vz-go').style.display = ''; q('.pro').style.display = q('#vz-prj').style.display = q('#vz-zip').style.display = 'none'; q('.st2').textContent = ''; file = last = null; say(''); }
 
 /* помещения грильято «классика» из записи журнала */
 function classicRooms(r) {
   const meta = r.meta || {}, rooms = Array.isArray(r.rooms) && r.rooms.length ? r.rooms : [meta];
-  return rooms.map((x, i) => {
+  return rooms.map((x, idx) => { const i = idx;
     const pick = k => x[k] !== undefined && x[k] !== '' ? x[k] : meta[k];
     const sys = pick('grSys'), cell = Number(pick('grCell')) || 100, raw = String(pick('grColor') || '9003');
     const color = raw === 'ral' ? String(pick('grRal') || '').replace(/\D/g, '') : raw;
     const poly = Array.isArray(x.polygon) && x.polygon.length > 2 ? x.polygon.map(p => Array.isArray(p) ? p : [p.x, p.y]) : null;
-    return { sys, cell, color, h: sys === 'cl27' ? 27 : 40, L: Number(x.L_in) || 0, W: Number(x.W_in) || 0, polygon: poly,
+    return { idx, sys, cell, color, h: sys === 'cl27' ? 27 : 40, L: Number(x.L_in) || 0, W: Number(x.W_in) || 0, polygon: poly,
       roomName: x.name || 'Помещение ' + (i + 1), offX: Number(x.offsetX) || 0, offY: Number(x.offsetY) || 0,
       rotate90: !!x.rotate90, rigid: cell <= 75 || !!x.frameRigid };
   }).filter(x => (x.sys === 'cl27' || x.sys === 'cl40') && x.L > 0 && x.W > 0);
@@ -495,11 +501,42 @@ async function go() {
     file = new File([blob], a.download, { type: 'application/pdf' });
     q('#vz-send').style.display = ''; q('#vz-go').style.display = 'none';
     pages.forEach(p => { const i = new Image(); i.src = p.toDataURL('image/jpeg', .8); i.alt = 'Страница PDF'; q('.prev').appendChild(i); });
+    last = { d, pages, blob }; q('.pro').style.display = '';
     say(`Готово: ${pages.length} страниц. Проверьте ниже и нажмите «Скачать PDF».`);
   } catch (e) { console.error(e); say('Не получилось собрать PDF: ' + e.message); }
   busy = false; q('#vz-go').disabled = q('#vz-type').disabled = q('#vz-room').disabled = false;
 }
+function crop(c, w, h) {
+  const o = cnv(w, h), k = Math.max(w / c.width, h / c.height);
+  o.getContext('2d').drawImage(c, (w - c.width * k) / 2, 0, c.width * k, c.height * k);
+  return o.toDataURL('image/jpeg', .86);
+}
+async function goPro() {
+  const tell = t => q('.st2').textContent = t, h = Math.round(+q('#vz-h').value);
+  if (busy || !last) return;
+  if (!(h >= 2000 && h <= 12000)) return tell('Укажите высоту от пола до низа потолка в миллиметрах, например 2900.');
+  q('#vz-prj').style.display = q('#vz-zip').style.display = 'none';
+  busy = true; q('#vz-pro').disabled = q('#vz-type').disabled = q('#vz-room').disabled = true;
+  try {
+    tell('Беру количества из калькулятора…');
+    const [{ buildPro }, { calcRoom }] = await Promise.all([import('./pro/pro.js'), import('./grilyato-engine.js')]);
+    const { d, pages, blob } = last, calc = await calcRoom(new URLSearchParams(location.search).get('jid'), d.idx);
+    const lc = cnv(1000, 340), g = lc.getContext('2d'), l = pages.logo, k = Math.min(960 / l.width, 320 / l.height);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 340); g.drawImage(l, (1000 - l.width * k) / 2, (340 - l.height * k) / 2, l.width * k, l.height * k);
+    const res = await buildPro({ sys: 'gril', cell: d.cell, h: d.h, color: 'ral' + d.color, name: d.roomName, L: calc.L, W: calc.W, polygon: calc.polygon, items: calc.items }, {
+      h, room: ROOMS[d.room].label, logo: lc.toDataURL('image/png'), render: crop(pages.views[0], 1372, 777),
+      pictures: pages.views.map(c => c.toDataURL('image/jpeg', .9)), client: new Uint8Array(await blob.arrayBuffer())
+    }, tell);
+    proUrls.forEach(u => URL.revokeObjectURL(u));
+    proUrls = [URL.createObjectURL(res.pdf), URL.createObjectURL(res.zip)];
+    [['#vz-prj', proUrls[0], res.code + '_proekt-A3.pdf'], ['#vz-zip', proUrls[1], res.code + '_vse-fajly.zip']].forEach(([s, u, n]) => { const a = q(s); a.href = u; a.download = n; a.style.display = ''; });
+    tell(`Готово: проект из ${res.sheets} листов A3 и архив с файлами.`);
+    window.__vzPro = { sheets: res.sheets, names: res.names };
+  } catch (e) { console.error(e); tell('Не получилось собрать файлы: ' + e.message); }
+  busy = false; q('#vz-pro').disabled = q('#vz-type').disabled = q('#vz-room').disabled = false;
+}
 q('#vz-go').addEventListener('click', go);
+q('#vz-pro').addEventListener('click', goPro);
 q('#vz-type').addEventListener('change', reset);
 q('#vz-room').addEventListener('change', render);
 q('#vz-send').addEventListener('click', () => phone() && canShare() ? share() : messengers());

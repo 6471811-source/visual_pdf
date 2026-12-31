@@ -10,25 +10,41 @@ const fmt = v => v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
 const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2e6;
 const per = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + Math.hypot(b[0] - a[0], b[1] - a[1]); }, 0) / 1000;
 const bytes = url => Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
+// во всех названиях, кроме анкеров и дюбелей, пишется CUBICA
+export function cub(n) {
+  n = String(n).replace(' · не привязано', '');
+  if (/^\s*(анкер|дюбел)/i.test(n)) return n;
+  n = n.replace(/cubica/gi, 'CUBICA');
+  if (n.includes('CUBICA')) return n;
+  if (n.startsWith('Грильято ')) return 'Грильято CUBICA ' + n.slice(9);
+  const m = n.match(/^(.*?)(\s+[\d(«].*)?$/);
+  return m[1] + ' CUBICA' + (m[2] || '');
+}
 const tick = () => new Promise(r => setTimeout(r, 30));
 
 export async function buildPro(d, o, say) {
   const pts = d.polygon || [[0, 0], [d.L, 0], [d.L, d.W], [0, d.W]];
-  const r0 = d.rails[0];
+  const gril = d.sys === 'gril';
+  const r0 = gril ? [0, 0, 1, 0] : d.rails[0];
   if (!r0) throw new Error('в расчёте нет реек');
-  const S = {
+  const S = gril ? {
+    sys: 'gril', gt: 'cl', cell: d.cell, rh: d.h, col: KEY[d.color] || d.color, pts, closed: true, open: [], lights: [],
+    h: o.h, slab: 'beton', dir: 0, ang: 0, caps: 0
+  } : {
     sys: 'cube', pts, closed: true, open: [], lights: [], col: KEY[d.color] || d.color, w: d.railW, rh: d.railH, gap: d.gap,
     dir: Math.abs(r0[3] - r0[1]) > Math.abs(r0[2] - r0[0]) ? 1 : 0, h: o.h, hc: o.hc, slab: 'beton', sp: d.stringerPaint ? 1 : 0, ang: 0, caps: 0, rails: d.rails
   };
-  const code = 'CUBICA-' + new Date().toLocaleDateString('sv').slice(2).replace(/-/g, '') + '-' + d.railW + 'x' + d.railH;
+  const code = 'CUBICA-' + new Date().toLocaleDateString('sv').slice(2).replace(/-/g, '') + '-' + (gril ? 'GR' + d.cell + 'x' + d.h : d.railW + 'x' + d.railH);
   const name = [o.room, d.name].filter(Boolean).join(', ');
   const prot = 'Материалы подготовлены для продукции CUBICA (cubica.by). Передача и изменение без согласования не допускаются.';
-  const par = [['Площадь', fmt(area(pts)) + ' м²'], ['Периметр', fmt(per(pts)) + ' м'], ['Низ потолка от пола', fmt(o.h) + ' мм'],
+  const par = gril ? [['Площадь', fmt(area(pts)) + ' м²'], ['Периметр', fmt(per(pts)) + ' м'], ['Низ потолка от пола', fmt(o.h) + ' мм'],
+    ['Система', 'классическое грильято'], ['Ячейка', `${d.cell} × ${d.cell} мм`], ['Высота профиля', d.h + ' мм'], ['Модуль решётки', '600 × 600 мм'],
+    ['Цвет', 'RAL ' + d.color.replace('ral', '')]] : [['Площадь', fmt(area(pts)) + ' м²'], ['Периметр', fmt(per(pts)) + ' м'], ['Низ потолка от пола', fmt(o.h) + ' мм'],
     ['Черновой потолок', fmt(o.hc) + ' мм'], ['Рейка', `${d.railW} × ${d.railH} мм`], ['Просвет между рейками', d.gap + ' мм'],
     ['Цвет', WOODS[S.col][0]], ['Стрингер', d.stringerPaint ? 'окрашенный, чёрный' : 'оцинкованный'], ['Направление реек', S.dir ? 'вертикально на плане' : 'горизонтально на плане']];
   const x = {
-    code, name, ver: 1, of: SYS.cube.of, des: 'cubica.pro', mgr: '', date: new Date().toLocaleDateString('ru-RU'), site: 'cubica.by', par,
-    items: d.items, logo: o.logo, dlogo: null, dname: 'cubica.pro', lineD: 'cubica.pro', tel: '+375 (44) 752-70-73',
+    code, name, ver: 1, of: gril ? 'грильято' : SYS.cube.of, des: 'cubica.pro', mgr: '', date: new Date().toLocaleDateString('ru-RU'), site: 'cubica.by', par,
+    items: d.items.map(i => ({ ...i, n: cub(i.n) })), logo: o.logo, dlogo: null, dname: 'cubica.pro', lineD: 'cubica.pro', tel: '+375 (44) 752-70-73',
     parties: [['Проект', 'cubica.pro'], ['Продукция', 'cubica.by'], ['Телефоны', '+375 (44) 752-70-73, +375 (29) 555-45-92'], ['Почта', '7527073@armstrong.by']],
     render: o.render, file: code + '.ifc', prot
   };
