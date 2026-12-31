@@ -1,4 +1,4 @@
-// «Визуал»: PDF потолка из данных калькулятора (пробная версия, переговорная)
+// «Визуал»: PDF для клиента, проект и файлы для дизайнера из данных калькулятора (пробная версия)
 import * as THREE from 'three';
 
 const INK = '#2a211c', BR = '#8a6134', CREAM = '#f4f0e8', GREY = '#6d645a', LINE = '#cdbfa8';
@@ -10,12 +10,34 @@ const COLORS = {
   sydney: ['Рыжее дерево', 'и тёплая терракота', 'Насыщенное рыжее дерево с крупным рисунком. Оливковая плитка, коньячная ткань и светлый камень раскрывают его тепло.'],
   tokyo: ['Красное дерево', 'и тёмный сланец', 'Тёмное дерево с красноватым оттенком. Графитовый сланец, бежевый камень и кремовая ткань дают сдержанный и тёплый интерьер.'],
   toronto: ['Графитовое дерево', 'и пыльная роза', 'Почти графитовое дерево с мягким рисунком. Терракота и розовая шерсть делают его теплее, светлый мрамор даёт контраст.'],
+  ral9003: ['Белый потолок', 'с глубоким синим', 'Чистый белый матовый цвет. Тёмно-синий бархат и плитка дают ему глубину, светлый дуб и белый мрамор добавляют тепла, латунь связывает всё вместе.'],
+  ral9005: ['Чёрный потолок', 'и винный акцент', 'Глубокий матовый чёрный. Винный бархат, светлый мрамор с золотистыми прожилками, орех и латунь делают интерьер торжественным и тёплым.'],
+  ral7024: ['Графитовый потолок', 'и тёплая горчица', 'Тёмный графитовый цвет. Горчичная ткань, светлый дуб и бежевый травертин смягчают его, чёрный металл повторяет строгие линии.'],
+  ral7004: ['Серый потолок', 'и пыльный голубой', 'Спокойный светло-серый цвет. Пыльно-голубая ткань, белое терраццо, светлый ясень и матовая сталь дают свежий деловой интерьер.'],
   wellington: ['Серо-бежевое дерево', 'в светлой комнате', 'Спокойное дерево серо-бежевого тона. Шалфейный акцент, терраццо и светлый лён делают интерьер лёгким.']
 };
+const RAL = c => c.startsWith('ral');
+const cname = c => RAL(c) ? 'RAL ' + c.slice(3) : c[0].toUpperCase() + c.slice(1);
 const VIEWS = {
   a: { F: 900, CX: 530, CY: 800, H: 1.65, ZB: 5.4, XL: -1.99, XR: 1.99, dir: 'z', poly: [[-3, -3], [1089, -3], [1089, 343], [862, 525], [198, 525], [-3, 359]], lights: [['x', -1.05], ['x', 1.05]], seg: [[2.25, 3.35], [3.95, 5.05]] },
   b: { F: 950, CX: 748, CY: 545, H: 1.45, ZB: 5.38, XL: -2.24, XR: 2.32, dir: 'z', poly: [[-3, -3], [1451, -3], [1451, 74], [1157, 272], [1121, 289], [352, 289], [-3, 60]], lights: [['x', -1.1], ['x', 1.1]], seg: [[2.3, 3.4], [3.9, 5.0]] },
   c: { F: 850, CX: 783, CY: 491, H: 1.45, ZB: 4.82, XL: -3.30, XR: 99, dir: 'x', poly: [[-3, -3], [1451, -3], [1451, 236], [201, 236], [-3, 147]], lights: [['z', 2.9], ['z', 4.05]], seg: [[-2.3, -.7], [.1, 1.7]] }
+};
+const V = (F, CX, CY, ZB, XL, XR, poly, lx, seg) => ({ F, CX, CY, H: 1.65, ZB, XL, XR, dir: 'z', soft: true, poly, lights: lx.map(x => ['x', x]), seg });
+const ROOMS = {
+  meeting: { label: 'Переговорная', title: 'Переговорная\nс кубообразной\nрейкой', file: 'peregovornaya' },
+  shop: { label: 'Магазин', title: 'Магазин\nс кубообразной\nрейкой', file: 'magazin', views: {
+    a: V(900, 542, 767, 5.4, -1.8, 2.3, [[-3, -3], [1089, -3], [1089, 368], [1044, 372], [965, 440], [965, 492], [277, 492], [277, 437], [192, 438], [-3, 262]], [-.52, .81], [[2.3, 3.4]]),
+    b: V(950, 710, 637, 4.03, -2.1, 2.45, [[-3, -3], [1451, -3], [1451, 122], [1395, 145], [1275, 230], [1270, 249], [300, 249], [240, 246], [-3, 77]], [-.91, .98], [[2.92, 3.71]]) } },
+  reception: { label: 'Ресепшен', title: 'Ресепшен\nс кубообразной\nрейкой', file: 'resepshen', views: {
+    a: V(900, 560, 765, 5.78, -1.86, 3.0, [[-3, -3], [1089, -3], [1089, 466], [1052, 484], [1052, 509], [275, 512], [-3, 255]], [-1.04, .87], [[2.3, 3.2], [4.4, 5.25]]),
+    b: V(950, 727, 617, 4.24, -2.0, 2.8, [[-3, -3], [1451, -3], [1451, 165], [1345, 212], [1325, 248], [310, 248], [-3, 36]], [-1.11, 1.08], [[3.17, 3.83]]) } },
+  cafe: { label: 'Кафе', title: 'Кафе\nс кубообразной\nрейкой', file: 'kafe', views: {
+    a: V(900, 540, 757, 5.52, -1.3, 3.5, [[-3, -3], [1089, -3], [1089, 425], [895, 425], [870, 405], [830, 395], [800, 405], [775, 440], [760, 489], [345, 489], [-3, 73]], [-.73, 1.0], [[2.3, 3.0], [3.9, 5.0]]),
+    b: V(950, 703, 591, 4.62, -1.75, 3.5, [[52, -3], [1451, -3], [1451, 190], [1230, 190], [1165, 196], [1125, 216], [1100, 253], [370, 253]], [-.66, .96], [[3.2, 4.3]]) } },
+  openspace: { label: 'Офис open space', title: 'Открытый офис\nс кубообразной\nрейкой', file: 'open-space', views: {
+    a: V(900, 541, 747, 8.34, -2.05, 2.7, [[-3, -3], [1089, -3], [1089, 399], [840, 569], [320, 569], [-3, 291]], [-1.15, 1.08], [[2.6, 3.4], [5.2, 6.2]]),
+    b: V(950, 712, 600, 5.19, -2.1, 2.55, [[-3, -3], [1451, -3], [1451, 113], [1150, 299], [345, 299], [-3, 70]], [-1.24, 1.27], [[2.9, 3.97]]) } }
 };
 const tick = () => new Promise(r => setTimeout(r, 20));
 const cache = {};
@@ -42,6 +64,28 @@ function insidePoly(P, x, y) {
     if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
   return c;
 }
+// Свет на потолке новых помещений: сильно размытая яркость фото, без следов нарисованных реек
+function softLight(photo, poly) {
+  let c = photo;
+  while (c.width > 40) { const n = cnv(c.width >> 1, c.height >> 1), x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n.width, n.height); c = n; }
+  const w = c.width, h = c.height, D = c.getContext('2d').getImageData(0, 0, w, h).data, kx = w / photo.width, ky = h / photo.height;
+  const L = (i, j) => { const o = (Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i))) * 4; return (D[o] + D[o + 1] + D[o + 2]) / 3; };
+  const at = (x, y) => { const u = x * kx - .5, v = y * ky - .5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (L(i, j) * (1 - a) + L(i + 1, j) * a) * (1 - b) + (L(i, j + 1) * (1 - a) + L(i + 1, j + 1) * a) * b; };
+  let sum = 0, n = 0;
+  for (let y = 5; y < photo.height; y += 20) for (let x = 5; x < photo.width; x += 20) if (insidePoly(poly, x, y)) { sum += at(x, y); n++; }
+  const mean = sum / Math.max(1, n);
+  return (x, y) => .88 * Math.max(.82, Math.min(1.22, Math.pow(at(x, y) / mean, .6)));
+}
+// Крашеная рейка: свет меняется по потолку только плавно, без пятен с исходного фото
+function evenLight(f, poly, w, h) {
+  const S = [];
+  for (let y = 4; y < h; y += 16) for (let x = 4; x < w; x += 16) if (insidePoly(poly, x, y)) S.push([x / w, y / h, f(x, y)]);
+  const n = S.length || 1, avg = i => S.reduce((a, q) => a + q[i], 0) / n, mx = avg(0), my = avg(1), m = avg(2);
+  let xx = 0, yy = 0, xy = 0, xl = 0, yl = 0;
+  for (const [x, y, l] of S) { const a = x - mx, b = y - my, c = l - m; xx += a * a; yy += b * b; xy += a * b; xl += a * c; yl += b * c; }
+  const det = xx * yy - xy * xy || 1, bx = (xl * yy - yl * xy) / det, by = (yl * xx - xl * xy) / det;
+  return (x, y) => Math.max(.93 * m, Math.min(1.07 * m, m + bx * (x / w - mx) + by * (y / h - my)));
+}
 async function renderView(v, photo, M, p) {
   const c = cnv(photo.width, photo.height), ctx = c.getContext('2d');
   ctx.drawImage(photo, 0, 0);
@@ -50,13 +94,19 @@ async function renderView(v, photo, M, p) {
   const W = p.railW / 1000, HR = p.railH / 1000, G = p.gap / 1000, P = W + G, H = v.H, N = 3;
   const alongZ = v.dir === 'z';
   const lights = v.lights.map(([ax, c0]) => [ax, W / 2 + G / 2 + P * Math.round((c0 - W / 2 - G / 2) / P)]);
-  const stBase = p.stringerPaint ? 34 : 105;
+  const stBase = p.stringerPaint ? 34 : 105, soft = v.soft ? softLight(photo, v.poly) : null;
+  const ral = RAL(p.color), white = p.color === 'ral9003', edge = p.color === 'ral9005' ? 34 : p.color === 'ral7024' ? 18 : 0;
+  let even = null;
+  if (ral) {
+    const P0 = ctx.getImageData(0, 0, iw, ch).data;
+    even = evenLight(soft || ((x, y) => { const o = (Math.min(ch - 1, y | 0) * iw + Math.min(iw - 1, x | 0)) * 4; return Math.pow((P0[o] + P0[o + 1] + P0[o + 2]) / 600, 1.5); }), v.poly, iw, ch);
+  }
   for (let y = 0; y < ch; y++) {
     if (y % 60 === 0) await tick();
     for (let x = 0; x < iw; x++) {
       if (!insidePoly(v.poly, x + .5, y + .5)) continue;
       const o = (y * iw + x) * 4;
-      const lum = (D[o] + D[o + 1] + D[o + 2]) / 3, light = Math.pow(lum / 200, 1.5);
+      const lum = (D[o] + D[o + 1] + D[o + 2]) / 3, light = even ? even(x, y) : soft ? soft(x, y) : Math.pow(lum / 200, 1.5);
       let R = 0, Gc = 0, B = 0;
       for (let sy = 0; sy < N; sy++) for (let sx = 0; sx < N; sx++) {
         const dx = (x + (sx + .5) / N - v.CX) / v.F, dy = (v.CY - (y + (sy + .5) / N)) / v.F;
@@ -80,13 +130,15 @@ async function renderView(v, photo, M, p) {
           const fx = (across * .55 + ((hs * 7) % 1) * .45) % 1;
           const ti = Math.max(0, Math.min(T.h - 1, (tt * T.h) | 0)), tj = Math.max(0, Math.min(T.w - 1, (fx * T.w) | 0));
           const oo = (ti * T.w + tj) * 4;
-          let sh = bottom ? 1.12 * light * (.9 + .2 * ((hs * 13) % 1)) : (k > 0 ? .5 : .4) * light * (1 - .75 * dY / (dY + G));
+          let sh = bottom ? 1.12 * light * (ral ? 1 : .9 + .2 * ((hs * 13) % 1)) : (k > 0 ? .5 : .4) * light * (1 - .75 * dY / (dY + G));
           if (bottom && t < .003) sh *= 1.45; else if (bottom && t > W - .003) sh *= .45;
+          if (white) sh *= bottom ? 1.02 : 1.25;
           r = T.d[oo] * sh; g = T.d[oo + 1] * sh; b = T.d[oo + 2] * sh;
+          if (ral && bottom && t < .004) { r += edge; g += edge; b += edge; }
         } else {
           const zs = (H + HR) / dy, ss = alongZ ? zs : dx * zs;
           let sm = ss % 1.0; if (sm < 0) sm += 1.0;
-          const dk = (sm < .030 ? (sm < .004 ? stBase * 1.8 : stBase) : 8) * Math.min(1.15, light);
+          const dk = (sm < .030 ? (sm < .004 ? stBase * 1.8 : stBase) : white ? 62 : 8) * Math.min(1.15, light);
           r = dk; g = dk * .97; b = dk * .94;
         }
         const wall = X < v.XL + .014 || X > v.XR - .014 || z > v.ZB - .014;
@@ -140,8 +192,8 @@ function render3d(p, tex) {
   sx.fillStyle = `rgba(${av[0]},${av[1]},${av[2]},.55)`; sx.fillRect(0, 0, 64, 768);
   const t = new THREE.Texture(smooth); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1.6, .4); t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const mRail = new THREE.MeshStandardMaterial({ map: t, roughness: .7, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .3 });
-  const mSteel = new THREE.MeshStandardMaterial({ color: 0x565b62, roughness: .45, metalness: .25 });
+  const mRail = new THREE.MeshStandardMaterial({ map: t, roughness: .7, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: p.color === 'ral9003' ? .04 : p.color === 'ral7004' ? .08 : .3 });
+  const mSteel = new THREE.MeshStandardMaterial({ color: p.color === 'ral9005' || p.color === 'ral7024' ? 0x9aa0a8 : 0x565b62, roughness: .45, metalness: .25 });
   const mTab = new THREE.MeshStandardMaterial({ color: 0xc3c8ce, roughness: .4, metalness: .2 });
   const n = Math.max(4, Math.min(48, Math.round(1.8 / pitch))), totalW = n * pitch - gap, len = 2.8, carL = totalW + .3;
   const xs = Array.from({ length: n }, (_, i) => -totalW / 2 + rw / 2 + i * pitch);
@@ -151,7 +203,7 @@ function render3d(p, tex) {
     .reduce((s, [x, y]) => (s.lineTo(x, y), s), (sh.moveTo(-hw, 0), sh));
   const railG = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false, steps: 1 }); railG.translate(0, 0, -len / 2);
   const railY = .01 - rh;
-  const edgeG = new THREE.EdgesGeometry(railG, 30), edgeM = new THREE.LineBasicMaterial({ color: 0x24160d });
+  const edgeG = new THREE.EdgesGeometry(railG, 30), edgeM = new THREE.LineBasicMaterial({ color: !RAL(p.color) ? 0x24160d : p.color === 'ral9005' || p.color === 'ral7024' ? 0x8d9299 : 0x55585c });
   xs.forEach(x => { const m = new THREE.Mesh(railG, mRail); m.position.set(x, railY, 0); m.add(new THREE.LineSegments(edgeG, edgeM)); scene.add(m); });
   const capG = new THREE.BoxGeometry(rw, rh, 1.5 * MM), caps = [];
   xs.forEach(x => [-1, 1].forEach(d => { const m = new THREE.Mesh(capG, mRail); m.position.set(x, railY + rh / 2, d * (len / 2 + .00075)); scene.add(m); caps.push(m); }));
@@ -278,10 +330,11 @@ function drawPlan(g, d, wood) {
   const ox = 148.5 - bw * s / 2, oy = 40 + (108 - bh * s) / 2;
   const X = v => (ox + (v - minX) * s) * S, Y = v => (oy + (v - minY) * s) * S;
   const path = () => { x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); x.closePath(); };
-  x.save(); path(); x.fillStyle = '#15100d'; x.fill(); x.clip();
+  const darkRail = d.color === 'ral9005' || d.color === 'ral7024';
+  x.save(); path(); x.fillStyle = darkRail ? '#cfc7ba' : d.color === 'ral9003' ? '#4a4641' : '#15100d'; x.fill(); x.clip();
   const seg = (arr, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); arr.forEach(q => { x.moveTo(X(q[0]), Y(q[1])); x.lineTo(X(q[2]), Y(q[3])); }); x.stroke(); };
   seg(d.rails, wood, Math.max(1, d.railW * s * S));
-  seg(d.stringers, '#d9d4cc', Math.max(1.5, 30 * s * S));
+  seg(d.stringers, darkRail || d.color === 'ral9003' || d.color === 'ral7004' ? '#b3261e' : '#d9d4cc', Math.max(1.5, 30 * s * S));
   d.hangers.forEach(h => { x.beginPath(); x.arc(X(h[0]), Y(h[1]), Math.max(3, 40 * s * S), 0, 7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = BR; x.lineWidth = 2; x.stroke(); });
   x.restore(); path(); x.strokeStyle = '#6f665d'; x.lineWidth = 2 * S; x.stroke();
   const bottom = oy + bh * s, right = ox + bw * s;
@@ -299,14 +352,15 @@ function drawSection(g, d, wood) {
   x.restore(); g.line(x0 - 8, 67, x0 + total * k + 8, 67, INK, .3);
   const hx = [x0 + (P * .5 + W * .5) * k, x0 + (P * 2 + W * .5) * k];
   hx.forEach(a => { g.line(a, 67, a, st, '#555', .9); R(a - 1.5, 67, 3, 3.5, '#b8934f'); R(a - 2, st - 1.6, 4, 1.6, '#8a8f96'); });
-  R(x0 - 7, st, total * k + 14, 20 * k, '#34373b');
+  const darkRail = d.color === 'ral9005' || d.color === 'ral7024';
+  R(x0 - 7, st, total * k + 14, 20 * k, darkRail ? '#9298a0' : '#34373b');
   const t = Math.max(.5, 1.4 * k), f = Math.min(5, W / 3) * k;
   for (let i = 0; i < n; i++) {
     const a = x0 + i * P * k, w = W * k, h = H * k;
     x.beginPath();
     [[a, top], [a + f, top], [a + f, top + t], [a + t, top + t], [a + t, top + h - t], [a + w - t, top + h - t], [a + w - t, top + t], [a + w - f, top + t], [a + w - f, top], [a + w, top], [a + w, top + h], [a, top + h]]
       .forEach(([u, v], j) => x[j ? 'lineTo' : 'moveTo'](u * S, v * S));
-    x.closePath(); x.fillStyle = wood; x.fill(); x.strokeStyle = '#3a2315'; x.lineWidth = 1.5; x.stroke();
+    x.closePath(); x.fillStyle = wood; x.fill(); x.strokeStyle = d.color.startsWith('ral') ? '#55585c' : '#3a2315'; x.lineWidth = 1.5; x.stroke();
     const tw = Math.min(3, G * .4) * k; R(a - tw, top, tw, 10 * k, '#c3c8ce'); R(a + w, top, tw, 10 * k, '#c3c8ce');
   }
   const yb = top + H * k + 7;
@@ -321,7 +375,7 @@ function drawSection(g, d, wood) {
   // крупный узел
   const nk = Math.min(.9, 46 / W), nw = W * nk, nx = 239 - nw / 2, nTop = 88, nst = nTop - 10 * nk, nbot = nTop + 10 * nk;
   const nh = Math.min(H * nk, 42), cutoff = H * nk > 42, tt = Math.max(.8, 1.4 * nk), ff = Math.min(5, W / 3) * nk;
-  R(nx - 10, nst, nw + 20, nbot - nst, '#43474c');
+  R(nx - 10, nst, nw + 20, nbot - nst, darkRail ? '#9298a0' : '#43474c');
   const tw = Math.min(3, G * .4) * nk;
   R(nx - tw, nTop, tw, 10 * nk, '#c3c8ce'); R(nx + nw, nTop, tw, 10 * nk, '#c3c8ce');
   R(nx, nTop, ff, tt, wood); R(nx + nw - ff, nTop, ff, tt, wood);
@@ -335,17 +389,18 @@ function drawSection(g, d, wood) {
 }
 
 async function makePages(d, say) {
-  const c = d.color, name = c[0].toUpperCase() + c.slice(1), T = COLORS[c];
+  const R = ROOMS[d.room || 'meeting'], other = !!R.views, vw = other ? R.views : VIEWS;
+  const c = d.color, name = cname(c), T = COLORS[c];
   say('Загружаю фото и подборку цвета…');
   await Promise.all([new FontFace('Prata', 'url(img/prata.ttf)'), new FontFace('Golos', 'url(img/golos.ttf)', { weight: '400 900' })].map(f => f.load().then(x => document.fonts.add(x))));
   const [pa, pb, pc, board, tex, o0, o1, o2, logo, logoL] = await Promise.all(
-    [`${c}_a`, `${c}_b`, `${c}_c`, `${c}_board`, `${c}_tex`, 'obj0', 'obj1', 'obj2'].map(n => load(`img/${n}.jpg`)).concat(load('img/logo.png'), load('img/logo_light.png')));
+    [other ? `../rooms/${d.room}_${c}_a` : `${c}_a`, other ? `../rooms/${d.room}_${c}_b` : `${c}_b`, other ? null : `${c}_c`, `${c}_board`, `${c}_tex`, 'obj0', 'obj1', 'obj2'].map(n => n && load(n.startsWith('../') ? `${n.slice(3)}.jpg` : `img/${n}.jpg`)).concat(load('img/logo.png'), load('img/logo_light.png')));
   const M = mips(tex);
   const tc = cnv(1, 1).getContext('2d'); tc.drawImage(tex, 0, 0, 1, 1);
   const px = tc.getImageData(0, 0, 1, 1).data, wood = `rgb(${Math.min(255, px[0] * 1.05)},${Math.min(255, px[1] * 1.05)},${Math.min(255, px[2] * 1.05)})`;
-  say('Рисую потолок: ракурс 1 из 3…'); const A = await renderView(VIEWS.a, pa, M, d);
-  say('Рисую потолок: ракурс 2 из 3…'); const B = await renderView(VIEWS.b, pb, M, d);
-  say('Рисую потолок: ракурс 3 из 3…'); const C = await renderView(VIEWS.c, pc, M, d);
+  say('Рисую потолок: ракурс 1…'); const A = await renderView(vw.a, pa, M, d);
+  say('Рисую потолок: ракурс 2…'); const B = await renderView(vw.b, pb, M, d);
+  if (!other) say('Рисую потолок: ракурс 3…'); const C = other ? B : await renderView(vw.c, pc, M, d);
   say('Собираю стрингер в 3D…'); await tick();
   let kr = null; try { kr = render3d(d, tex); } catch (e) { console.warn('3D недоступно', e); }
   say('Оформляю страницы…'); await tick();
@@ -358,7 +413,7 @@ async function makePages(d, say) {
   let g;
   // 1 обложка
   g = Page(); g.x.drawImage(logo, 18 * S, 18 * S, 52 * S, 52 * S * logo.height / logo.width);
-  g.text('Переговорная\nс кубообразной\nрейкой', 18, 64, { size: 34, serif: true });
+  g.text(R.title, 18, 64, { size: 34, serif: true });
   g.text('Проект потолка в цвете ' + name, 18, 120, { size: 12 });
   g.line(18, 170, 130, 170);
   g.text(`Кубообразная рейка CUBICA ${w} × ${h} мм, просвет между рейками ${gap} мм, стрингер ${painted ? 'чёрный' : 'оцинкованный'}\n${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}`, 18, 174, { size: 9, color: GREY, w: 112 });
@@ -371,22 +426,24 @@ async function makePages(d, say) {
   // 3 интерьер
   g = Page(); g.text(T[0] + '\n' + T[1], 18, 141, { size: 23, serif: true });
   g.text(`Рейка ${name} собирает потолок в один ровный ритм. Просвет ${gap} мм делает рисунок ${feel}.`, 128, 145, { w: 70 });
-  g.text('В просветах остаётся глубокая тень, которая подчёркивает линии рейки.', 208, 145, { w: 70 });
-  g.footer(3); add(g); g.img(C, 0, 0, 297, 128, { py: .08, corner: true });
-  // 4 другой ракурс
+  g.text(c === 'ral9003' ? 'В просветах остаётся мягкая тень, которая подчёркивает белые линии рейки.' : 'В просветах остаётся глубокая тень, которая подчёркивает линии рейки.', 208, 145, { w: 70 });
+  g.footer(3); add(g); g.img(C, 0, 0, 297, 128, { py: other ? .12 : .08, corner: true });
+  // 4 другой ракурс (только переговорная: у неё три фото)
+  if (!other) {
   g = Page(); g.img(B, 0, 0, 297, 210, { corner: true });
   g.rect(16, 160, 100, 36, CREAM); g.text('Вид с другой стороны', 23, 165, { size: 19, serif: true });
   g.text('Линии рейки уходят к стеклянной перегородке и визуально вытягивают комнату.', 23, 178, { size: 9, color: GREY, w: 86 });
   pages.push(g.c);
+  }
   // 5 план по расчёту
   g = Page(); g.text('План потолка', 18, 16, { size: 25, serif: true });
   g.text(`${d.name ? d.name + '. ' : ''}Раскладка по расчёту.\nРазмеры в миллиметрах.`, 279, 18, { size: 9, color: GREY, align: 'right' });
   drawPlan(g, d, wood);
   g.line(18, 165, 279, 165);
-  [['Рейка ' + name, `Сечение ${w} × ${h} мм, между рейками ${gap} мм.`], ['Стрингер', `Поперёк реек, ${strName}. На плане показан светлым.`], ['Подвесы', 'Точки на стрингерах по раскладке расчёта.']].forEach(([a, b], i) => {
+  [['Рейка ' + name, `Сечение ${w} × ${h} мм, между рейками ${gap} мм.`], ['Стрингер', `Поперёк реек, ${strName}. На плане показан ${RAL(d.color) ? 'красным' : 'светлым'}.`], ['Подвесы', 'Точки на стрингерах по раскладке расчёта.']].forEach(([a, b], i) => {
     const lx = 18 + i * 89.6; g.num(lx + 3, 172, String(i + 1)); g.text(a, lx + 8, 169.3, { bold: true }); g.text(b, lx, 178, { size: 9, color: GREY, w: 80 });
   });
-  g.footer(5); add(g);
+  g.footer(pages.length + 1); add(g);
   // 6 разрез
   g = Page(); g.text('Разрез потолка', 18, 16, { size: 25, serif: true });
   g.text('Стрингер висит на шпильках. Рейка заходит в его паз сверху на 10 мм, а фиксаторы загибаются и держат её.', 165, 17, { w: 114 });
@@ -395,26 +452,26 @@ async function makePages(d, say) {
   [[`${w} × ${h}`, 'сечение рейки, мм'], [`${gap} мм`, 'шаг: просвет между рейками'], ['10 мм', 'заход рейки в паз стрингера'], ['15 лет', 'гарантия на рейку']].forEach(([a, b], i) => {
     g.text(a, 18 + i * 65.25, 169, { size: 24, serif: true, color: BR }); g.text(b, 18 + i * 65.25, 182, { size: 9, color: GREY });
   });
-  g.footer(6); add(g);
+  g.footer(pages.length + 1); add(g);
   // 7 стрингер 3D
   if (kr) {
     g = Page(); g.text('Стрингер и крепление', 18, 16, { size: 25, serif: true });
     g.text(`Пазы в стрингере сразу задают ровный просвет ${gap} мм: рейки не нужно размечать по месту.`, 165, 17, { w: 114 });
     g.text('Вид с торца. Пазы стрингера и П-образный профиль рейки, заглушки сняты.', 18, 163, { size: 9, color: GREY, w: 170 });
     g.text('Справа: каркас целиком и узел на подвесе. Стрингер на схемах показан серым, чтобы читались детали.', 193, 163, { size: 9, color: GREY, w: 86 });
-    g.footer(7); add(g); g.img(kr.end, 18, 42, 170, 117); g.img(kr.all, 193, 42, 86, 57); g.img(kr.top, 193, 102, 86, 57);
+    g.footer(pages.length + 1); add(g); g.img(kr.end, 18, 42, 170, 117); g.img(kr.all, 193, 42, 86, 57); g.img(kr.top, 193, 102, 86, 57);
   }
   // 8 крупный план
   g = Page(); g.text('Рейка крупным\nпланом', 180, 22, { size: 25, serif: true });
   g.text(`Сечение ${w} × ${h} мм: боковая грань даёт потолку объём, когда смотришь под углом.`, 180, 52, { w: 99 });
-  [['Профиль', 'П-образный'], ['Сечение', `${w} × ${h} мм`], ['Шаг (просвет)', `${gap} мм`], ['Покрытие', 'под дерево, ' + name], ['Стрингер', strName]].forEach(([a, b], i) => {
+  [['Профиль', 'П-образный'], ['Сечение', `${w} × ${h} мм`], ['Шаг (просвет)', `${gap} мм`], ['Покрытие', RAL(c) ? 'окраска ' + name : 'под дерево, ' + name], ['Стрингер', strName]].forEach(([a, b], i) => {
     const y = 92 + i * 11; g.text(a, 180, y, { size: 10 }); g.text(b, 279, y, { size: 10, bold: true, align: 'right' }); g.line(180, y + 8, 279, y + 8);
   });
   g.footer(pages.length + 1, false, 180); add(g); g.img(A, 0, 0, 165, 210, { py: 0, zoom: 1.75, zx: .3, zy: 0, corner: true });
   // 9 состав
   g = Page(); g.text('Из чего\nсобран потолок', 18, 18, { size: 25, serif: true });
   g.text('Всё, что держит потолок, спрятано выше линии рейки. К проводке можно добраться: рейка снимается без повреждений.', 160, 22, { w: 119 });
-  [['Рейка', `П-образный профиль ${w} × ${h} мм из оцинкованной стали с полимерным покрытием ${name}. Не боится влаги.`, 18, 70], ['Стрингер', `Несущий профиль с пазами и фиксаторами, ${strName}. Задаёт просвет ${gap} мм.`, 18, 112], ['Подвес', 'Крепит стрингер к перекрытию и задаёт уровень потолка.', 157, 70], ['Свет', 'Линии света на фото показаны для примера и в расчёт не входят.', 157, 112]].forEach(([a, b, u, v]) => {
+  [['Рейка', `П-образный профиль ${w} × ${h} мм из оцинкованной стали с полимерным покрытием ${RAL(c) ? 'цвета ' : ''}${name}. Не боится влаги.`, 18, 70], ['Стрингер', `Несущий профиль с пазами и фиксаторами, ${strName}. Задаёт просвет ${gap} мм.`, 18, 112], ['Подвес', 'Крепит стрингер к перекрытию и задаёт уровень потолка.', 157, 70], ['Свет', 'Линии света на фото показаны для примера и в расчёт не входят.', 157, 112]].forEach(([a, b, u, v]) => {
     g.line(u, v, u + 122, v); g.text(a, u, v + 5, { size: 14, serif: true }); g.text(b, u, v + 13, { w: 122 });
   });
   g.text('Гарантия на рейку 15 лет. Подробнее:\ncubica.by/kubicheskaya-reyka', 18, 160, { w: 122 });
@@ -436,6 +493,8 @@ async function makePages(d, say) {
   g.text('cubica.by\n+375 (44) 752-70-73, +375 (29) 555-45-92\n7527073@armstrong.by\nаг. Колодищи, ул. Минская, 5, офис 508. Пн–Пт 09:00–15:00', 160, 144, { color: '#e8e0d3' });
   g.text('Изображения показывают пример интерьера, а не ваше помещение. Мебель, отделка, свет и вид из окон условны. Материалы подготовлены для продукции CUBICA (cubica.by).', 18, 188, { size: 8, color: '#a99d8d', w: 261 });
   add(g);
+  pages.views = other ? [A, B] : [A, B, C];
+  pages.logo = logo;
   return pages;
 }
 
@@ -454,7 +513,7 @@ css.textContent = `
 #vz-open{background:#c00000;color:#fff;border:0;border-radius:8px;padding:12px 34px;font:700 15px 'Segoe UI',Arial;cursor:pointer}
 #vz{position:fixed;inset:0;z-index:20000;background:rgba(20,14,10,.6);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
 #vz.open{display:flex}
-@media(max-width:600px){body.vz-on>*:not(#vz){display:none!important}#vz{position:static;min-height:100vh;box-sizing:border-box;padding:8px}}
+@media(max-width:600px){body.vz-on>*:not(#vz):not(#engine){display:none!important}#vz{position:static;min-height:100vh;box-sizing:border-box;padding:8px}}
 #vz .box{background:#f4f0e8;border-radius:14px;width:100%;max-width:900px;padding:20px;color:#2a211c}
 #vz h3{margin:0 0 4px;font-size:20px}
 #vz .data{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
@@ -464,19 +523,30 @@ css.textContent = `
 #vz .pr{background:#c00000!important;color:#fff!important;border-color:#c00000!important}
 #vz button:disabled{opacity:.5;cursor:default}
 #vz .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+#vz .pro{margin-top:16px;border-top:1px solid #d8ccb6;padding-top:12px}
+#vz h4{margin:0;font-size:16px}
+#vz input{width:110px;font-size:15px;padding:8px;border-radius:8px;border:1px solid #cdbfa8}
+#vz .st2{margin-top:10px;font-size:14px}
 #vz .st{margin-top:12px;font-size:14px;min-height:20px}
 #vz .prev{display:grid;gap:10px;margin-top:12px}
 #vz .prev img{width:100%;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18)}`;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'vz';
-box.innerHTML = `<div class="box"><h3>Визуал для клиента</h3><div>Данные берутся из расчёта, который сейчас на экране.</div>
-<div class="data"></div><label>Помещение <select id="vz-type"><option>Переговорная</option></select></label>
+box.innerHTML = `<div class="box"><h3>Визуал для клиента</h3><div class="from">Расчёт из счёта. Здесь его изменить нельзя.</div>
+<label class="rm" style="display:none">Помещение из счёта <select id="vz-room"></select></label>
+<div class="data"></div><label>Тип помещения <select id="vz-type">${Object.entries(ROOMS).map(([k, r]) => `<option value="${k}">${r.label}</option>`).join('')}</select></label>
 <div class="acts"><button type="button" class="pr" id="vz-go">Собрать PDF</button><a class="dl pr" id="vz-dl" style="display:none">Скачать PDF</a><button type="button" id="vz-send" style="display:none">Отправить</button><button type="button" id="vz-close">Закрыть</button></div>
 <div class="send" style="display:none"><div class="acts"><a class="dl" data-m="Telegram" href="https://web.telegram.org/" target="_blank" rel="noopener">Telegram</a><a class="dl" data-m="WhatsApp" href="https://web.whatsapp.com/" target="_blank" rel="noopener">WhatsApp</a><a class="dl" data-m="Viber" href="viber://chats">Viber</a><button type="button" id="vz-other" style="display:none">Другое приложение…</button></div></div>
+<div class="pro" style="display:none"><h4>Проект и файлы для дизайнера</h4><div class="acts"><label>Черновой потолок от пола, мм <input id="vz-hc" type="number" inputmode="numeric" placeholder="3300"></label><label>Низ рейки от пола, мм <input id="vz-h" type="number" inputmode="numeric" placeholder="2900"></label></div>
+<div class="acts"><button type="button" class="pr" id="vz-pro">Собрать проект и файлы</button><a class="dl" id="vz-prj" style="display:none">Скачать проект (PDF)</a><a class="dl" id="vz-zip" style="display:none">Скачать все файлы (ZIP)</a></div><div class="st2"></div></div>
 <div class="st"></div><div class="prev"></div></div>`;
 document.body.appendChild(box);
 const q = s => box.querySelector(s);
-let data = null, busy = false, url = null, file = null;
+let data = null, busy = false, url = null, file = null, last = null, proUrls = [];
+function resetOut() {
+  q('.prev').innerHTML = ''; q('#vz-dl').style.display = 'none'; hideSend(); file = null; last = null; q('.st').textContent = ''; q('#vz-go').style.display = '';
+  q('.pro').style.display = 'none'; q('#vz-prj').style.display = q('#vz-zip').style.display = 'none'; q('.st2').textContent = ''; q('#vz-pro').disabled = false;
+}
 const canShare = () => !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
 const phone = () => matchMedia('(pointer: coarse)').matches;
 function hideSend() { q('#vz-send').style.display = 'none'; q('.send').style.display = 'none'; }
@@ -491,42 +561,84 @@ async function share() {
 function open() {
   document.body.classList.add('vz-on'); if (busy) { box.classList.add('open'); return; }
   data = window.CubicaVisualData && window.CubicaVisualData();
-  q('.prev').innerHTML = ''; q('#vz-dl').style.display = 'none'; hideSend(); file = null; q('.st').textContent = '';
-  const ok = data && COLORS[data.color];
-  if (!data) q('.data').innerHTML = '<span>Сначала сделайте расчёт.</span>';
-  else q('.data').innerHTML = [data.name || 'Помещение на экране', `${mm(data.L)} × ${mm(data.W)} мм`, `рейка ${data.railW} × ${data.railH}`, `шаг (просвет) ${data.gap} мм`, data.colorLabel || data.color, data.stringerPaint ? 'стрингер окрашенный' : 'стрингер без покраски'].map(t => `<span></span>`).join('');
-  if (data) [...q('.data').children].forEach((el, i) => el.textContent = [data.name || 'Помещение на экране', `${mm(data.L)} × ${mm(data.W)} мм`, `рейка ${data.railW} × ${data.railH}`, `шаг (просвет) ${data.gap} мм`, data.colorLabel || data.color, data.stringerPaint ? 'стрингер окрашенный' : 'стрингер без покраски'][i]);
-  q('#vz-go').disabled = !ok; q('#vz-go').style.display = '';
-  if (data && !ok) q('.st').textContent = 'Интерьеры пока есть только для восьми цветов под дерево. Выберите один из них в калькуляторе.';
+  render();
+  const names = data && data.names || [];
+  q('.rm').style.display = names.length > 1 ? 'block' : 'none';
+  q('#vz-room').innerHTML = '';
+  names.forEach((n, k) => q('#vz-room').add(new Option(n, k)));
+  if (names.length > 1) q('#vz-room').value = data.idx;
+  if (window.CubicaVisualRecord) q('.from').textContent = `Расчёт из счёта № ${window.CubicaVisualRecord}. Здесь его изменить нельзя.`;
   box.classList.add('open');
 }
+function render() {
+  resetOut();
+  const ok = data && COLORS[data.color];
+  if (!data) q('.data').innerHTML = '<span>В этом счёте нет расчёта.</span>';
+  else q('.data').innerHTML = [data.name || 'Помещение на экране', `${mm(data.L)} × ${mm(data.W)} мм`, `рейка ${data.railW} × ${data.railH}`, `шаг (просвет) ${data.gap} мм`, data.colorLabel || data.color, data.stringerPaint ? 'стрингер окрашенный' : 'стрингер без покраски'].map(t => `<span></span>`).join('');
+  if (data) [...q('.data').children].forEach((el, i) => el.textContent = [data.name || 'Помещение на экране', `${mm(data.L)} × ${mm(data.W)} мм`, `рейка ${data.railW} × ${data.railH}`, `шаг (просвет) ${data.gap} мм`, data.colorLabel || data.color, data.stringerPaint ? 'стрингер окрашенный' : 'стрингер без покраски'][i]);
+  q('#vz-go').disabled = !ok;
+  if (data && !ok) q('.st').textContent = 'Для этого цвета интерьера пока нет. Есть восемь цветов под дерево и RAL 9003, 9005, 7024, 7004.';
+}
 async function go() {
-  busy = true; q('#vz-go').disabled = true;
+  busy = true; q('#vz-go').disabled = true; q('#vz-type').disabled = q('#vz-room').disabled = true;
+  data.room = q('#vz-type').value;
   const say = t => q('.st').textContent = t;
   try {
     const { doc, pages } = await makePdf(data, say);
     if (url) URL.revokeObjectURL(url);
     const blob = doc.output('blob');
     url = URL.createObjectURL(blob);
-    const a = q('#vz-dl'), name = data.color[0].toUpperCase() + data.color.slice(1);
-    a.href = url; a.download = `CUBICA-peregovornaya-${name}-${data.railW}x${data.railH}-${data.gap}.pdf`; a.style.display = '';
+    const a = q('#vz-dl'), name = cname(data.color).replace(' ', '');
+    a.href = url; a.download = `CUBICA-${ROOMS[data.room].file}-${name}-${data.railW}x${data.railH}-${data.gap}.pdf`; a.style.display = '';
     file = new File([blob], a.download, { type: 'application/pdf' });
     q('#vz-send').style.display = '';
     q('#vz-go').style.display = 'none';
     pages.forEach(p => { const i = new Image(); i.src = p.toDataURL('image/jpeg', .8); i.alt = 'Страница PDF'; q('.prev').appendChild(i); });
     say(`Готово: ${pages.length} страниц. Проверьте ниже и нажмите «Скачать PDF».`);
     window.__vzLast = { pages: pages.length };
+    last = { pages, blob }; q('.pro').style.display = '';
   } catch (e) {
     console.error(e); say('Не получилось собрать PDF: ' + e.message); q('#vz-go').disabled = false;
   }
-  busy = false;
+  busy = false; q('#vz-type').disabled = q('#vz-room').disabled = false;
+}
+function crop(c, w, h) {
+  const o = cnv(w, h), k = Math.max(w / c.width, h / c.height);
+  o.getContext('2d').drawImage(c, (w - c.width * k) / 2, 0, c.width * k, c.height * k);
+  return o.toDataURL('image/jpeg', .86);
+}
+async function goPro() {
+  const say = t => q('.st2').textContent = t;
+  const hc = Math.round(+q('#vz-hc').value), h = Math.round(+q('#vz-h').value);
+  q('#vz-prj').style.display = q('#vz-zip').style.display = 'none';
+  if (!(h >= 2000 && h <= 12000)) return say('Укажите высоту от пола до низа рейки в миллиметрах, например 2900.');
+  if (!(hc >= h + data.railH + 50)) return say(`Черновой потолок должен быть не ниже ${h + data.railH + 50} мм: над рейкой нужно место для стрингера и подвеса.`);
+  busy = true; q('#vz-pro').disabled = true; q('#vz-type').disabled = q('#vz-room').disabled = true;
+  try {
+    const { buildPro } = await import('./pro/pro.js');
+    const lc = cnv(1000, 340), g = lc.getContext('2d'), l = last.pages.logo, k = Math.min(960 / l.width, 320 / l.height);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 340); g.drawImage(l, (1000 - l.width * k) / 2, (340 - l.height * k) / 2, l.width * k, l.height * k);
+    const res = await buildPro(data, {
+      h, hc, room: ROOMS[data.room].label, logo: lc.toDataURL('image/png'), render: crop(last.pages.views[0], 1372, 777),
+      pictures: last.pages.views.map(c => c.toDataURL('image/jpeg', .9)), client: new Uint8Array(await last.blob.arrayBuffer())
+    }, say);
+    proUrls.forEach(u => URL.revokeObjectURL(u));
+    proUrls = [URL.createObjectURL(res.pdf), URL.createObjectURL(res.zip)];
+    [['#vz-prj', proUrls[0], res.code + '_proekt-A3.pdf'], ['#vz-zip', proUrls[1], res.code + '_vse-fajly.zip']].forEach(([s, u, n]) => { const a = q(s); a.href = u; a.download = n; a.style.display = ''; });
+    say(`Готово: проект из ${res.sheets} листов A3 и архив с файлами.`);
+    window.__vzPro = { sheets: res.sheets, names: res.names };
+  } catch (e) { console.error(e); say('Не получилось собрать файлы: ' + e.message); }
+  busy = false; q('#vz-pro').disabled = false; q('#vz-type').disabled = q('#vz-room').disabled = false;
 }
 document.getElementById('vz-open').addEventListener('click', open);
 q('#vz-go').addEventListener('click', go);
+q('#vz-pro').addEventListener('click', goPro);
+q('#vz-type').addEventListener('change', resetOut);
 q('#vz-send').addEventListener('click', () => phone() && canShare() ? share() : messengers());
 q('#vz-other').addEventListener('click', share);
 box.querySelectorAll('[data-m]').forEach(l => l.addEventListener('click', () => {
   q('#vz-dl').click();
   q('.st').textContent = `PDF скачан в «Загрузки». В ${l.dataset.m} откройте чат, нажмите на скрепку и выберите файл ${file.name}.`;
 }));
-q('#vz-close').addEventListener('click', () => { box.classList.remove('open'); document.body.classList.remove('vz-on'); });
+q('#vz-close').addEventListener('click', () => { parent.postMessage('cubica-pro-close', location.origin); });
+q('#vz-room').addEventListener('change', () => { data = window.CubicaVisualData(+q('#vz-room').value); render(); });
